@@ -3,6 +3,7 @@ import { Volume2, VolumeX, RotateCcw, Share2, Download, Check, X } from 'lucide-
 import { WEDDING_DATA, getVisibleEvents } from './data/wedding';
 import { weddingAudio } from './utils/ambientMusic';
 import { downloadInvitationCard } from './utils/downloadCard';
+import { downloadInvitationVideo } from './utils/downloadVideo';
 import GatefoldCover from './components/GatefoldCover';
 import HeroArch from './components/HeroArch';
 import Countdown from './components/Countdown';
@@ -78,13 +79,19 @@ export default function App() {
     setDownloading(true);
     try {
       const targetEvents = Array.isArray(eventsOverride) ? eventsOverride : visibleEvents;
-      const result = await downloadInvitationCard(targetEvents);
+      const result = WEDDING_DATA.invitationVideoUrl
+        ? await downloadInvitationVideo(
+            WEDDING_DATA.invitationVideoUrl,
+            'bilal-sana-walima-invitation.mp4'
+          )
+        : await downloadInvitationCard(targetEvents);
+
       if (result && result.method === 'preview') {
         setCardPreview(result);
       } else if (result && result.method !== 'cancelled') {
         setDownloaded(true);
         window.setTimeout(() => setDownloaded(false), 2600);
-        if (result.url && !result.isDataUrl) {
+        if (result.url && !result.isDataUrl && !result.isStatic) {
           window.setTimeout(() => URL.revokeObjectURL(result.url), 10000);
         }
       }
@@ -94,7 +101,7 @@ export default function App() {
   };
 
   const closeCardPreview = () => {
-    if (cardPreview?.url && !cardPreview.isDataUrl) {
+    if (cardPreview?.url && !cardPreview.isDataUrl && !cardPreview.isStatic) {
       URL.revokeObjectURL(cardPreview.url);
     }
     setCardPreview(null);
@@ -236,16 +243,34 @@ export default function App() {
             </div>
 
             <p className="modal-intro">
-              Press and hold the card below to <strong>Save to Photos</strong> on iPhone or
-              Android, or tap Download Image.
+              {cardPreview.type === 'video' ? (
+                <>
+                  Tap <strong>Download Video</strong> below to save the wedding invitation video on
+                  your device.
+                </>
+              ) : (
+                <>
+                  Press and hold the card below to <strong>Save to Photos</strong> on iPhone or
+                  Android, or tap Download Image.
+                </>
+              )}
             </p>
 
             <div className="card-preview-frame">
-              <img
-                src={cardPreview.url}
-                alt="M. Bilal & Sana Nazeer Wedding Invitation Card"
-                className="card-preview-img"
-              />
+              {cardPreview.type === 'video' ? (
+                <video
+                  src={cardPreview.url}
+                  controls
+                  playsInline
+                  className="card-preview-img"
+                />
+              ) : (
+                <img
+                  src={cardPreview.url}
+                  alt="M. Bilal & Sana Nazeer Wedding Invitation Card"
+                  className="card-preview-img"
+                />
+              )}
             </div>
 
             <a
@@ -254,7 +279,7 @@ export default function App() {
               className="btn-download-card card-preview-btn"
             >
               <Download size={16} />
-              <span>Download Image</span>
+              <span>{cardPreview.type === 'video' ? 'Download Video' : 'Download Image'}</span>
             </a>
           </div>
         </div>
